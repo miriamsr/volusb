@@ -30,7 +30,7 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
   "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" }
 
 // A release's "Source code (zip)" - saved with GitHub's versioned name, e.g. FtcRobotController-12.0.zip:
-{ "id": "rc-source", "name": "FtcRobotController source", "folder": "Android Studio",
+{ "id": "rc-source", "name": "FtcRobotController source", "folder": "Apps",
   "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "sourceZip": true }
 
 // From a repo that holds several products (like REV-Software-Binaries): the newest
