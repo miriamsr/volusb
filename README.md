@@ -60,4 +60,4 @@ cd worker && npx wrangler dev          # Worker on http://localhost:8787
 npx serve docs                         # in another terminal: site on http://localhost:3000
 ```
 
-`workerUrl` in `manifest.json` points at `http://localhost:8787` by default, so local testing works as-is. Open the site in Chrome and try it with a real USB drive. Picking the drive itself (e.g. `E:\`) works.
+To test against the local Worker, temporarily set `workerUrl` in `manifest.json` to `http://localhost:8787` (the live one is `https://volusb.volusb-worker.workers.dev`). Open the site in Chrome and try it with a real USB drive. Picking the drive itself (e.g. `E:\`) works.
