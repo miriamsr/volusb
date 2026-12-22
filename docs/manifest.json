@@ -14,11 +14,11 @@
     { "id": "game-manual", "name": "Competition Manual", "folder": "Manuals", "ftc": "game/manual" },
     { "id": "csa-manual", "name": "Volunteer Manual - Control System Advisor", "folder": "Manuals", "ftc": "volunteer/control-system-advisor" },
     { "id": "fta-manual", "name": "Volunteer Manual - FIRST Technical Advisor", "folder": "Manuals", "ftc": "volunteer/first-technical-advisor" },
+    { "id": "field-supervisor-manual", "name": "Volunteer Manual - Field Supervisor", "folder": "Manuals", "ftc": "volunteer/field-supervisor" },
 
     { "id": "inspection-check", "name": "Inspection Checklist", "folder": "Inspection", "ftc": "event/inspection-check" },
     { "id": "inspection-ref", "name": "Inspection Quick Reference", "folder": "Inspection", "ftc": "event/inspection-reference" },
 
-    { "id": "event-tech-check", "name": "Event Technical Checklist", "folder": "Event", "ftc": "event/event-tech-checklist" },
     { "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" },
     { "id": "venue-net", "name": "Venue Networking Requirements Guide", "folder": "Event", "ftc": "event/venue-networking" },
     { "id": "ftclive-setup", "name": "FTC Live Set-Up Guide", "folder": "Event", "ftc": "event/scoring-setup" },
@@ -26,7 +26,10 @@
     { "id": "ref-tablet", "name": "Scoring & Referee Tablet Guide", "folder": "Event", "ftc": "event/ref-tablet" },
 
     { "id": "field-setup", "name": "Event Field Setup Guide", "folder": "Field", "ftc": "field/eventfieldguide" },
+    { "id": "field-ops", "name": "Field Operations Guide", "folder": "Field", "ftc": "event/field-ops-guide" },
+    { "id": "field-reset", "name": "Field Reset Guide", "folder": "Field", "ftc": "event/field-reset" },
     { "id": "field-check", "name": "Field Acceptance Checklist", "folder": "Field", "ftc": "field/field-check" },
+    { "id": "field-mitigation", "name": "Field Mitigation Guide", "folder": "Field", "ftc": "field/field-mitigation-guide" },
     { "id": "apriltags-us", "name": "AprilTags Printable - US Letter", "folder": "Field", "ftc": "field/apriltag-us" }
   ]
 }
