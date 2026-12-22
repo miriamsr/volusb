@@ -44,6 +44,7 @@ You need [Node.js](https://nodejs.org) (LTS) and a free Cloudflare account.
 1. **Worker**
    ```sh
    cd worker
+   npm install          # installs wrangler locally (pinned in package-lock.json)
    npx wrangler login
    npx wrangler deploy
    ```
