@@ -1,0 +1,62 @@
+# volusb - FTC Volunteer USB Builder
+
+A web page that puts the latest FTC apps and volunteer documents on a USB drive with one button.
+
+- **Chrome / Edge:** the user picks their USB drive and the page writes everything into folders on it. Running it again skips files that haven't changed and replaces the ones that have.
+- **Firefox / Safari:** the page builds one `.zip` file to unzip onto the drive.
+
+## How it fits together
+
+```
+docs/      the website (static; GitHub Pages serves this folder)
+  manifest.json   the list of files - edit this to add or remove items
+worker/    a small Cloudflare Worker that passes GitHub release downloads through
+```
+
+- **ftc-resources documents** are downloaded by the page directly, because ftc-resources allows cross-site (CORS) downloads.
+- **GitHub release files** go through the Worker. Browsers block web pages from reading them, because GitHub's file server sends no CORS header. The Worker fetches the file and streams it back with that header. It stores nothing, and it only serves `/gh/{owner}/{repo}/{tag|latest}/{asset}` for repos listed in `ALLOWED_REPOS` in [worker/wrangler.toml](worker/wrangler.toml).
+
+The Cloudflare free plan allows 100,000 requests a day. Each GitHub file is one request.
+
+## Editing the file list
+
+Each entry in [docs/manifest.json](docs/manifest.json) is one file:
+
+```jsonc
+// From a GitHub release ("latest" or a tag such as "v12.0"):
+{ "id": "ds-apk", "name": "Driver Station app", "folder": "Apps",
+  "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" }
+
+// From ftc-resources (the part of the URL after /ftc/):
+{ "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" }
+```
+
+- `id` must be unique and should never change. The page uses it to recognize a file on the drive from an earlier run.
+- `folder` is the folder on the USB drive. It can be nested, for example `Manuals/Game`.
+- ftc-resources files are saved as `name` plus the file type, for example `Inspection Checklist.pdf`. ftc-resources doesn't let web pages read its own (versioned) file names. When a document is updated, the next run notices the change and overwrites the file. Add `"filename": "..."` to an entry to choose a different name.
+- GitHub release files keep their release name, for example `FtcDriverStation-release.apk`.
+- **When you add a new GitHub repo**, also add it to `ALLOWED_REPOS` in `worker/wrangler.toml` and redeploy the Worker.
+
+## Deploying
+
+You need [Node.js](https://nodejs.org) (LTS) and a free Cloudflare account.
+
+1. **Worker**
+   ```sh
+   cd worker
+   npx wrangler login
+   npx wrangler deploy
+   ```
+   Wrangler prints the Worker's URL, for example `https://volusb.<your-subdomain>.workers.dev`.
+   To check it, run `curl -I https://volusb.<your-subdomain>.workers.dev/gh/FIRST-Tech-Challenge/FtcRobotController/latest/FtcDriverStation-release.apk` and look for `Access-Control-Allow-Origin: *` and a `Content-Length`.
+2. **Point the site at it:** set `"workerUrl"` in `docs/manifest.json` to that URL.
+3. **Website:** push this folder to a GitHub repo. Then go to **Settings → Pages → Deploy from a branch** and choose your branch and the `/docs` folder.
+
+## Testing locally
+
+```sh
+cd worker && npx wrangler dev          # Worker on http://localhost:8787
+npx serve docs                         # in another terminal: site on http://localhost:3000
+```
+
+`workerUrl` in `manifest.json` points at `http://localhost:8787` by default, so local testing works as-is. Open the site in Chrome and try it with a real USB drive. Picking the drive itself (e.g. `E:\`) works.

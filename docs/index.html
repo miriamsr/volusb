@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FTC Volunteer USB Builder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>FTC Volunteer USB Builder</h1>
+    <p class="lede">Puts the latest FTC apps, manuals and event guides on a USB drive in one go.</p>
+
+    <div id="mode-usb" class="note" hidden>
+      Plug in your USB drive, press the button, and pick the drive (or a folder on it).
+      Run it again later to update: files that haven't changed are skipped, and updated ones are replaced.
+    </div>
+    <div id="mode-zip" class="note" hidden>
+      Your browser can't write to a USB drive directly, so you'll get one .zip file to unzip onto the drive.
+      In Chrome or Edge this page can write to the drive for you.
+    </div>
+
+    <div class="actions">
+      <button id="go" disabled>Loading…</button>
+      <span class="select">Select: <button id="all" class="link">all</button> · <button id="none" class="link">none</button></span>
+    </div>
+    <p id="summary" role="status"></p>
+
+    <div id="list"></div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

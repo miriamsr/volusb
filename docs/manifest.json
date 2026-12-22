@@ -1,0 +1,25 @@
+{
+  "workerUrl": "http://localhost:8787",
+  "items": [
+    { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" },
+    { "id": "rc-apk", "name": "Robot Controller app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcRobotController-release.apk" },
+
+    { "id": "game-manual", "name": "Competition Manual", "folder": "Manuals", "ftc": "game/manual" },
+    { "id": "csa-manual", "name": "Volunteer Manual - Control System Advisor", "folder": "Manuals", "ftc": "volunteer/control-system-advisor" },
+    { "id": "fta-manual", "name": "Volunteer Manual - FIRST Technical Advisor", "folder": "Manuals", "ftc": "volunteer/first-technical-advisor" },
+
+    { "id": "inspection-check", "name": "Inspection Checklist", "folder": "Inspection", "ftc": "event/inspection-check" },
+    { "id": "inspection-ref", "name": "Inspection Quick Reference", "folder": "Inspection", "ftc": "event/inspection-reference" },
+
+    { "id": "event-tech-check", "name": "Event Technical Checklist", "folder": "Event", "ftc": "event/event-tech-checklist" },
+    { "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" },
+    { "id": "venue-net", "name": "Venue Networking Requirements Guide", "folder": "Event", "ftc": "event/venue-networking" },
+    { "id": "ftclive-setup", "name": "FTC Live Set-Up Guide", "folder": "Event", "ftc": "event/scoring-setup" },
+    { "id": "ftclive-net", "name": "FTC Live Network Setup", "folder": "Event", "ftc": "event/ftclive-network-setup" },
+    { "id": "ref-tablet", "name": "Scoring & Referee Tablet Guide", "folder": "Event", "ftc": "event/ref-tablet" },
+
+    { "id": "field-setup", "name": "Event Field Setup Guide", "folder": "Field", "ftc": "field/eventfieldguide" },
+    { "id": "field-check", "name": "Field Acceptance Checklist", "folder": "Field", "ftc": "field/field-check" },
+    { "id": "apriltags-us", "name": "AprilTags Printable - US Letter", "folder": "Field", "ftc": "field/apriltag-us" }
+  ]
+}
