@@ -3,6 +3,7 @@
   "items": [
     { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" },
     { "id": "rc-apk", "name": "Robot Controller app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcRobotController-release.apk" },
+    { "id": "rc-source", "name": "FtcRobotController source (for Android Studio)", "folder": "Android Studio", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "sourceZip": true },
 
     { "id": "game-manual", "name": "Competition Manual", "folder": "Manuals", "ftc": "game/manual" },
     { "id": "csa-manual", "name": "Volunteer Manual - Control System Advisor", "folder": "Manuals", "ftc": "volunteer/control-system-advisor" },

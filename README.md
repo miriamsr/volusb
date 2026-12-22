@@ -14,7 +14,9 @@ worker/    a small Cloudflare Worker that passes GitHub release downloads throug
 ```
 
 - **ftc-resources documents** are downloaded by the page directly, because ftc-resources allows cross-site (CORS) downloads.
-- **GitHub release files** go through the Worker. Browsers block web pages from reading them, because GitHub's file server sends no CORS header. The Worker fetches the file and streams it back with that header. It stores nothing, and it only serves `/gh/{owner}/{repo}/{tag|latest}/{asset}` for repos listed in `ALLOWED_REPOS` in [worker/wrangler.toml](worker/wrangler.toml).
+- **GitHub release files** go through the Worker. Browsers block web pages from reading them, because GitHub's file server sends no CORS header. The Worker fetches the file and streams it back with that header. The same applies to a release's source code zip. The Worker stores nothing, and it only serves repos listed in `ALLOWED_REPOS` in [worker/wrangler.toml](worker/wrangler.toml):
+  - `/gh/{owner}/{repo}/{tag|latest}/{asset}`: a release file
+  - `/src/{owner}/{repo}/{tag|latest}`: the release's source code zip
 
 The Cloudflare free plan allows 100,000 requests a day. Each GitHub file is one request.
 
@@ -26,6 +28,10 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 // From a GitHub release ("latest" or a tag such as "v12.0"):
 { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps",
   "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" }
+
+// A release's "Source code (zip)" - saved with GitHub's versioned name, e.g. FtcRobotController-12.0.zip:
+{ "id": "rc-source", "name": "FtcRobotController source", "folder": "Android Studio",
+  "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "sourceZip": true }
 
 // From ftc-resources (the part of the URL after /ftc/):
 { "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" }

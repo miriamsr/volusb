@@ -98,6 +98,7 @@ function sourceUrl(item) {
   if (item.github) {
     const base = manifest.workerUrl.replace(/\/+$/, "");
     const release = encodeURIComponent(item.release || "latest");
+    if (item.sourceZip) return `${base}/src/${item.github}/${release}`; // release's "Source code (zip)"
     return `${base}/gh/${item.github}/${release}/${encodeURIComponent(item.asset)}`;
   }
   return FTC_RESOURCES + item.ftc;
