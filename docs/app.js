@@ -29,6 +29,7 @@ async function init() {
   $("#go").addEventListener("click", () => run(canWriteToDrive ? buildOnDrive : buildZip));
   $("#all").addEventListener("click", () => setAll(true));
   $("#none").addEventListener("click", () => setAll(false));
+  $("#list").addEventListener("change", onCheckboxChange);
 }
 
 function renderList() {
@@ -42,7 +43,8 @@ function renderList() {
   for (const [folder, items] of groups) {
     const section = document.createElement("section");
     const h = document.createElement("h3");
-    h.textContent = folder;
+    h.innerHTML = `<label class="section-toggle"><input type="checkbox"><span></span></label>`;
+    h.querySelector("span").textContent = folder;
     section.append(h);
     for (const item of items) {
       const row = document.createElement("label");
@@ -54,11 +56,32 @@ function renderList() {
       section.append(row);
     }
     list.append(section);
+    syncSection(section);
   }
 }
 
+// The checkbox in a section's heading checks or unchecks every file in that section.
+function onCheckboxChange(e) {
+  const section = e.target.closest("section");
+  if (e.target.matches(".section-toggle input")) {
+    for (const box of section.querySelectorAll(".item input")) box.checked = e.target.checked;
+  }
+  syncSection(section);
+}
+
+// When only some of a section's files are checked, its heading checkbox shows a dash. The box stays
+// checked underneath, so one click on a partly checked section unchecks the whole section.
+function syncSection(section) {
+  const boxes = [...section.querySelectorAll(".item input")];
+  const checked = boxes.filter((b) => b.checked).length;
+  const toggle = section.querySelector(".section-toggle input");
+  toggle.checked = checked > 0;
+  toggle.indeterminate = checked > 0 && checked < boxes.length;
+}
+
 function setAll(on) {
-  for (const box of document.querySelectorAll("#list input")) box.checked = on;
+  for (const box of document.querySelectorAll("#list .item input")) box.checked = on;
+  for (const section of document.querySelectorAll("#list section")) syncSection(section);
 }
 
 function selectedItems() {
