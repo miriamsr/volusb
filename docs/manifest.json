@@ -1,5 +1,6 @@
 {
   "workerUrl": "https://volusb.volusb-worker.workers.dev",
+  "goatcounterUrl": "https://volusb.goatcounter.com/count",
   "items": [
     { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" },
     { "id": "rc-apk", "name": "Robot Controller app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcRobotController-release.apk" },

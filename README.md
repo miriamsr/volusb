@@ -47,7 +47,7 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 { "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" }
 ```
 
-- `id` must be unique and should never change. The page uses it to recognize a file on the drive from an earlier run.
+- `id` must be unique and should never change. The page uses it to recognize a file on the drive from an earlier run, and in usage counts (`checked/<id>`).
 - `folder` is the folder on the USB drive. It can be nested, for example `Manuals/Game`.
 - ftc-resources files are saved as `name` plus the file type, for example `Inspection Checklist.pdf`. ftc-resources doesn't let web pages read its own (versioned) file names. When a document is updated, the next run notices the change and overwrites the file. Add `"filename": "..."` to an entry to choose a different name.
 - GitHub release files keep their release name, for example `FtcDriverStation-release.apk`.
@@ -72,6 +72,11 @@ You need [Node.js](https://nodejs.org) (LTS) and a free Cloudflare account.
    3. Put a reminder in your calendar for when it expires. An expired token doesn't break anything: the Worker falls back to anonymous requests, so the random 429s come back until you replace it.
 2. **Point the site at it:** set `"workerUrl"` in `docs/manifest.json` to that URL.
 3. **Website:** push this folder to a GitHub repo. Then go to **Settings → Pages → Deploy from a branch** and choose your branch and the `/docs` folder.
+4. **Usage counts (optional):** create a site on [GoatCounter](https://www.goatcounter.com) and set `"goatcounterUrl"` in `docs/manifest.json` to `https://<your-code>.goatcounter.com/count`. The page sends counts straight to that address, without GoatCounter's script, so nothing is stored in visitors' browsers:
+   - a page view for each visit
+   - when a download starts, a `build/usb` or `build/zip` event, plus a `checked/<id>` event for each checked file (a file's count divided by the number of builds is how often people choose it)
+
+   Pages opened from a local address, such as localhost or 192.168.x.x while testing, send no counts. Your own visits to the live site do count, unless you add your IP address under **Settings → Tracking → Ignore IPs** in GoatCounter. Remove `goatcounterUrl` to turn counting off.
 
 ## Testing locally
 

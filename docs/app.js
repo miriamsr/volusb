@@ -30,6 +30,7 @@ async function init() {
   $("#all").addEventListener("click", () => setAll(true));
   $("#none").addEventListener("click", () => setAll(false));
   $("#list").addEventListener("change", onCheckboxChange);
+  countPageView();
 }
 
 function renderList() {
@@ -110,6 +111,42 @@ async function run(fn) {
     busy = false;
     $("#go").disabled = false;
   }
+}
+
+// ---------- usage counts (GoatCounter) ----------
+
+// Counts go straight to GoatCounter's /count address instead of through its script, so nothing is
+// stored in the visitor's browser. Off unless manifest.json sets goatcounterUrl, and off when the page
+// is opened from this computer or the local network (the same check GoatCounter's script makes).
+const isLocal =
+  location.protocol === "file:" ||
+  /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0$|\[::1\]$)/.test(location.hostname);
+let countQueue = Promise.resolve();
+
+function count(data) {
+  if (!manifest.goatcounterUrl || isLocal) return;
+  const params = new URLSearchParams({ ...data, s: screen.width, rnd: Math.random().toString(36).slice(2, 7) });
+  const url = `${manifest.goatcounterUrl}?${params}`;
+  // GoatCounter takes about 4 counts a second from one visitor, so send them 350 ms apart.
+  // Nothing waits for them, and one that's blocked or fails can't stop a build.
+  countQueue = countQueue.then(() => {
+    try {
+      // No sendBeacon in this browser, or it refused: send the same request as an image instead.
+      if (!navigator.sendBeacon?.(url)) new Image().src = url;
+    } catch {}
+    return new Promise((done) => setTimeout(done, 350));
+  });
+}
+
+function countPageView() {
+  count({ p: location.pathname, t: document.title, r: document.referrer });
+}
+
+// One event per build, then one per checked file: a file's count divided by the number of builds
+// is how often people choose it.
+function countBuild(mode, items) {
+  count({ p: `build/${mode}`, t: mode === "usb" ? "Build: USB drive" : "Build: .zip", e: true });
+  for (const item of items) count({ p: `checked/${item.id}`, t: item.name, e: true });
 }
 
 // ---------- downloading ----------
@@ -296,6 +333,7 @@ async function buildOnDrive(items) {
     if (e.name === "AbortError") return ($("#summary").textContent = "No drive chosen.");
     throw e;
   }
+  countBuild("usb", items);
 
   const state = await readState(root);
   let written = 0, current = 0, failed = 0;
@@ -356,6 +394,7 @@ function readme(entries) {
 // ---------- zip fallback (Firefox / Safari) ----------
 
 async function buildZip(items) {
+  countBuild("zip", items);
   $("#summary").textContent = "Building zip…";
   const { downloadZip } = await import(ZIP_LIB);
   const entries = {};
