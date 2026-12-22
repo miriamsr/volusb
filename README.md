@@ -33,6 +33,16 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 { "id": "rc-source", "name": "FtcRobotController source", "folder": "Android Studio",
   "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "sourceZip": true }
 
+// From a repo that holds several products (like REV-Software-Binaries): the newest
+// non-prerelease release whose tag matches tagMatch, and its file matching assetMatch.
+// The page finds these with the GitHub API (60 lookups an hour per visitor).
+{ "id": "chos", "name": "Control Hub OS", "folder": "Firmware",
+  "github": "REVrobotics/REV-Software-Binaries", "tagMatch": "^(chos|ch-os)-", "assetMatch": "\\.zip$" }
+
+// A plain link to a site that allows cross-site downloads (saved under the link's file name):
+{ "id": "hub-fw", "name": "Expansion Hub firmware", "folder": "Firmware",
+  "url": "https://www.revrobotics.com/content/sw/REVHubFirmware_1_08_02.bin" }
+
 // From ftc-resources (the part of the URL after /ftc/):
 { "id": "wifi-guide", "name": "Wi-Fi Event Planning Guide", "folder": "Event", "ftc": "event/wi-fi-guide" }
 ```

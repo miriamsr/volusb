@@ -3,6 +3,11 @@
   "items": [
     { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" },
     { "id": "rc-apk", "name": "Robot Controller app", "folder": "Apps", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcRobotController-release.apk" },
+    { "id": "hub-fw", "name": "Expansion Hub / Control Hub firmware", "folder": "Firmware", "url": "https://www.revrobotics.com/content/sw/REVHubFirmware_1_08_02.bin" },
+    { "id": "chos", "name": "Control Hub OS", "folder": "Firmware", "github": "REVrobotics/REV-Software-Binaries", "tagMatch": "^(chos|ch-os)-", "assetMatch": "\\.zip$" },
+    { "id": "dhos", "name": "Driver Hub OS", "folder": "Firmware", "github": "REVrobotics/REV-Software-Binaries", "tagMatch": "^(dhos|dh-os)-", "assetMatch": "^DriverHubOS.*\\.zip$" },
+    { "id": "servo-hub-fw", "name": "Servo Hub firmware", "folder": "Firmware", "github": "REVrobotics/REV-Software-Binaries", "tagMatch": "^sh-", "assetMatch": "\\.dfu$" },
+
     { "id": "rc-source", "name": "FtcRobotController source (for Android Studio)", "folder": "Android Studio", "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "sourceZip": true },
 
     { "id": "game-manual", "name": "Competition Manual", "folder": "Manuals", "ftc": "game/manual" },

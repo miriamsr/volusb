@@ -4,5 +4,5 @@ compatibility_date = "2026-12-01"
 
 [vars]
 # GitHub repos the proxy may download release files from (comma-separated, owner/repo).
-# Add a repo here whenever you add one to site/manifest.json, then redeploy.
-ALLOWED_REPOS = "FIRST-Tech-Challenge/FtcRobotController"
+# Add a repo here whenever you add one to docs/manifest.json, then redeploy.
+ALLOWED_REPOS = "FIRST-Tech-Challenge/FtcRobotController,REVrobotics/REV-Software-Binaries"
