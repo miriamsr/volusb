@@ -11,9 +11,16 @@
 // Routes (GET/HEAD only; the repo must be listed in ALLOWED_REPOS):
 //   /gh/{owner}/{repo}/{tag|latest}/{asset}   - a release file
 //   /src/{owner}/{repo}/{tag|latest}          - the release's source code zip
+//
+// Rate limits: GitHub limits anonymous requests per IP address, and Workers share
+// Cloudflare's IPs with everyone else, so anonymous requests can fail at random with 429.
+// With a GITHUB_TOKEN secret set, releases are looked up and downloaded through the GitHub
+// API instead, which limits per token (5,000 requests an hour). The token needs no
+// permissions beyond reading public repositories.
 
 const SAFE = /^[\w.\-]+$/; // one path segment: letters, digits, _ . -  (no slashes)
 const okSegment = (s) => SAFE.test(s) && s !== "." && s !== "..";
+const UA = { "User-Agent": "volusb" };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -32,16 +39,77 @@ function repoAllowed(owner, repo, env) {
   return allowed.includes(`${owner}/${repo}`.toLowerCase());
 }
 
-// The newest release's tag, from where github.com/.../releases/latest redirects
-// (avoids the GitHub API, whose rate limit is shared across Cloudflare's IPs).
-async function latestTag(owner, repo) {
-  const res = await fetch(`https://github.com/${owner}/${repo}/releases/latest`, {
+// fetch(), retrying "too many requests" and server errors a couple of times.
+async function fetchRetry(url, init, tries = 3) {
+  for (let i = 1; ; i++) {
+    const res = await fetch(url, init);
+    if ((res.status !== 429 && res.status < 500) || i === tries) return res;
+    await res.body?.cancel();
+    await new Promise((r) => setTimeout(r, 500 * i));
+  }
+}
+
+// Returned when GitHub rejects the token (e.g. it expired): callers retry without it.
+const BAD_TOKEN = Symbol("bad token");
+const withoutToken = (env) => ({ ...env, GITHUB_TOKEN: undefined });
+
+function githubApi(env, path, accept = "application/vnd.github+json") {
+  return fetchRetry(`https://api.github.com${path}`, {
     redirect: "manual",
-    headers: { "User-Agent": "volusb" },
+    headers: { ...UA, Accept: accept, Authorization: `Bearer ${env.GITHUB_TOKEN}` },
   });
-  const m = (res.headers.get("Location") || "").match(/\/releases\/tag\/([^/?#]+)$/);
-  const tag = m && decodeURIComponent(m[1]);
-  return tag && okSegment(tag) ? tag : null;
+}
+
+async function apiRelease(owner, repo, tag, env) {
+  const path =
+    tag === "latest"
+      ? `/repos/${owner}/${repo}/releases/latest`
+      : `/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`;
+  const res = await githubApi(env, path);
+  if (res.status === 401) return BAD_TOKEN;
+  if (res.status === 404) return text(404, "No such release");
+  if (!res.ok) return text(502, `GitHub API returned ${res.status}`);
+  return res.json();
+}
+
+// The newest release's tag.
+async function latestTag(owner, repo, env) {
+  let tag;
+  if (env.GITHUB_TOKEN) {
+    const rel = await apiRelease(owner, repo, "latest", env);
+    if (rel === BAD_TOKEN) return latestTag(owner, repo, withoutToken(env));
+    if (rel instanceof Response) return rel;
+    tag = rel.tag_name;
+  } else {
+    // Without a token: read where github.com/.../releases/latest redirects to.
+    const res = await fetchRetry(`https://github.com/${owner}/${repo}/releases/latest`, {
+      redirect: "manual",
+      headers: UA,
+    });
+    if (res.status === 429) return text(429, "GitHub rate limit - try again shortly");
+    tag = decodeURIComponent((res.headers.get("Location") || "").match(/\/releases\/tag\/([^/?#]+)$/)?.[1] || "");
+  }
+  return tag && okSegment(tag) ? tag : text(502, "Couldn't find the latest release");
+}
+
+// Where a release file can be downloaded from.
+async function assetUrl(owner, repo, tag, asset, env) {
+  if (!env.GITHUB_TOKEN) {
+    return tag === "latest"
+      ? `https://github.com/${owner}/${repo}/releases/latest/download/${asset}`
+      : `https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}`;
+  }
+  const rel = await apiRelease(owner, repo, tag, env);
+  if (rel === BAD_TOKEN) return assetUrl(owner, repo, tag, asset, withoutToken(env));
+  if (rel instanceof Response) return rel;
+  const file = rel.assets.find((a) => a.name === asset);
+  if (!file) return text(404, "No such file in that release");
+  // The API answers with a redirect to the file host; follow it without the token.
+  const res = await githubApi(env, `/repos/${owner}/${repo}/releases/assets/${file.id}`, "application/octet-stream");
+  if (res.status === 401) return assetUrl(owner, repo, tag, asset, withoutToken(env));
+  const location = res.headers.get("Location");
+  if (res.status >= 300 && res.status < 400 && location) return location;
+  return text(502, `GitHub API returned ${res.status}`);
 }
 
 // Returns the upstream URL, null if not allowed, or a Response for an error.
@@ -51,15 +119,13 @@ async function upstreamFor(parts, env) {
 
   if (route === "gh" && parts.length === 5) {
     if (![owner, repo, tag, asset].every(okSegment)) return null;
-    return tag === "latest"
-      ? `https://github.com/${owner}/${repo}/releases/latest/download/${asset}`
-      : `https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}`;
+    return assetUrl(owner, repo, tag, asset, env);
   }
 
   if (route === "src" && parts.length === 4) {
     if (![owner, repo, tag].every(okSegment)) return null;
-    const t = tag === "latest" ? await latestTag(owner, repo) : tag;
-    if (!t) return text(502, "Couldn't find the latest release");
+    const t = tag === "latest" ? await latestTag(owner, repo, env) : tag;
+    if (t instanceof Response) return t;
     return `https://codeload.github.com/${owner}/${repo}/zip/refs/tags/${t}`;
   }
 
@@ -84,11 +150,7 @@ export default {
     if (!target) return text(403, "Not an allowed file");
     if (target instanceof Response) return target;
 
-    const upstream = await fetch(target, {
-      method: request.method,
-      redirect: "follow",
-      headers: { "User-Agent": "volusb" },
-    });
+    const upstream = await fetchRetry(target, { method: request.method, redirect: "follow", headers: UA });
     if (!upstream.ok) return text(upstream.status, `Upstream returned ${upstream.status}`);
 
     const headers = new Headers(CORS);

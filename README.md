@@ -66,6 +66,10 @@ You need [Node.js](https://nodejs.org) (LTS) and a free Cloudflare account.
    ```
    Wrangler prints the Worker's URL, for example `https://volusb.<your-subdomain>.workers.dev`.
    To check it, run `curl -I https://volusb.<your-subdomain>.workers.dev/gh/FIRST-Tech-Challenge/FtcRobotController/latest/FtcDriverStation-release.apk` and look for `Access-Control-Allow-Origin: *` and a `Content-Length`.
+   **GitHub token (strongly recommended).** GitHub limits anonymous downloads per IP address, and Workers share Cloudflare's IP addresses with everyone else, so without a token downloads can fail at random with "HTTP 429". With a token, the Worker uses its own limit of 5,000 requests an hour.
+   1. On GitHub, go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Set **Repository access** to **Public repositories** and add no permissions.
+   2. In `worker/`, run `npx wrangler secret put GITHUB_TOKEN` and paste the token when asked. It goes straight to Cloudflare and is never stored in this repo.
+   3. Put a reminder in your calendar for when it expires. An expired token doesn't break anything: the Worker falls back to anonymous requests, so the random 429s come back until you replace it.
 2. **Point the site at it:** set `"workerUrl"` in `docs/manifest.json` to that URL.
 3. **Website:** push this folder to a GitHub repo. Then go to **Settings → Pages → Deploy from a branch** and choose your branch and the `/docs` folder.
 
