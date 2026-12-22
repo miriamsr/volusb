@@ -49,8 +49,21 @@ async function fetchRetry(url, init, tries = 3) {
   }
 }
 
-// Returned when GitHub rejects the token (e.g. it expired): callers retry without it.
+// Returned when GitHub won't accept the token for a request: it expired or was revoked
+// (401), or the repo's organization doesn't allow this kind of token (403). Callers then
+// retry without it. A 403 that is really a rate limit is not treated this way.
 const BAD_TOKEN = Symbol("bad token");
+const tokenRefused = (res) =>
+  res.status === 401 || (res.status === 403 && res.headers.get("x-ratelimit-remaining") !== "0");
+
+// GitHub's explanation from an error response, for error messages.
+async function githubMessage(res) {
+  try {
+    return (await res.json()).message || "";
+  } catch {
+    return "";
+  }
+}
 const withoutToken = (env) => ({ ...env, GITHUB_TOKEN: undefined });
 
 function githubApi(env, path, accept = "application/vnd.github+json") {
@@ -66,9 +79,12 @@ async function apiRelease(owner, repo, tag, env) {
       ? `/repos/${owner}/${repo}/releases/latest`
       : `/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`;
   const res = await githubApi(env, path);
-  if (res.status === 401) return BAD_TOKEN;
+  if (tokenRefused(res)) {
+    console.log(`token refused for ${owner}/${repo}: ${res.status} ${await githubMessage(res)}`);
+    return BAD_TOKEN;
+  }
   if (res.status === 404) return text(404, "No such release");
-  if (!res.ok) return text(502, `GitHub API returned ${res.status}`);
+  if (!res.ok) return text(502, `GitHub API returned ${res.status} ${await githubMessage(res)}`.trim());
   return res.json();
 }
 
@@ -106,10 +122,10 @@ async function assetUrl(owner, repo, tag, asset, env) {
   if (!file) return text(404, "No such file in that release");
   // The API answers with a redirect to the file host; follow it without the token.
   const res = await githubApi(env, `/repos/${owner}/${repo}/releases/assets/${file.id}`, "application/octet-stream");
-  if (res.status === 401) return assetUrl(owner, repo, tag, asset, withoutToken(env));
+  if (tokenRefused(res)) return assetUrl(owner, repo, tag, asset, withoutToken(env));
   const location = res.headers.get("Location");
   if (res.status >= 300 && res.status < 400 && location) return location;
-  return text(502, `GitHub API returned ${res.status}`);
+  return text(502, `GitHub API returned ${res.status} ${await githubMessage(res)}`.trim());
 }
 
 // Returns the upstream URL, null if not allowed, or a Response for an error.
