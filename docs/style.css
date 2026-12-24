@@ -11,7 +11,7 @@ body {
   margin: 0;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+main, footer { max-width: 760px; margin: 0 auto; padding: 32px 20px; }
 h1 { margin: 0 0 4px; font-size: 1.8rem; }
 .lede { margin: 0 0 20px; color: var(--muted); }
 .note {
@@ -58,3 +58,5 @@ h3 { margin: 24px 0 4px; font-size: 1rem; text-transform: uppercase; letter-spac
 .status { font-size: 0.85rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .status.ok { color: var(--ok); }
 .status.err { color: var(--err); }
+footer { padding-bottom: 48px; color: var(--muted); font-size: 0.9rem; }
+footer p { margin: 0 0 8px; }
