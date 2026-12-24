@@ -55,11 +55,13 @@ function renderList() {
       row.querySelector("input").dataset.id = item.id;
       row.querySelector(".name").textContent = item.name;
       item.row = row;
+      showSize(item);
       section.append(row);
     }
     list.append(section);
     syncSection(section);
   }
+  showTotal();
 }
 
 // The checkbox in a section's heading checks or unchecks every file in that section.
@@ -69,6 +71,7 @@ function onCheckboxChange(e) {
     for (const box of section.querySelectorAll(".item input")) box.checked = e.target.checked;
   }
   syncSection(section);
+  showTotal();
 }
 
 // When only some of a section's files are checked, its heading checkbox shows a dash. The box stays
@@ -84,6 +87,7 @@ function syncSection(section) {
 function setAll(on) {
   for (const box of document.querySelectorAll("#list .item input")) box.checked = on;
   for (const section of document.querySelectorAll("#list section")) syncSection(section);
+  showTotal();
 }
 
 function selectedItems() {
@@ -96,13 +100,28 @@ function setStatus(item, text, kind = "") {
   s.className = "status " + kind;
 }
 
+// Until a file starts downloading, its status is its size. The sizes come from "mb" in manifest.json,
+// so they're approximate; looking up the real ones would take a request per file on every visit.
+function showSize(item) {
+  setStatus(item, item.mb ? `${item.mb} MB` : "");
+}
+
+function showTotal() {
+  const items = selectedItems();
+  const total = items.reduce((sum, i) => sum + (i.mb || 0), 0);
+  const size = total >= 1000 ? `${(total / 1024).toFixed(1)} GB` : `${Math.max(1, Math.round(total))} MB`;
+  $("#total").textContent = items.length
+    ? `${items.length} ${items.length === 1 ? "file" : "files"}, about ${size}`
+    : "Nothing selected";
+}
+
 async function run(fn) {
   if (busy) return;
   const items = selectedItems();
   if (!items.length) return ($("#summary").textContent = "Nothing selected.");
   busy = true;
   $("#go").disabled = true;
-  for (const item of manifest.items) setStatus(item, "");
+  for (const item of manifest.items) showSize(item);
   for (const key in releasePages) delete releasePages[key]; // look up releases fresh each run
   try {
     await fn(items);
@@ -360,14 +379,14 @@ async function buildOnDrive(items) {
 
       const dir = await getDir(root, item.folder, true);
       createdNew = !(await fileExists(root, path));
-      const writable = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      const file = await dir.getFileHandle(name, { create: true });
       // pipeTo commits the file when the download finishes, and discards it if the download fails.
-      await withProgress(res.body, size, item).pipeTo(writable);
+      await withProgress(res.body, size, item).pipeTo(await file.createWritable());
 
       if (prev && prev.path !== path) await removeFile(root, prev.path); // replaced by a newer version
       state.items[item.id] = { name: item.name, path, size, etag, updated: new Date().toISOString() };
       await writeText(root, STATE_FILE, JSON.stringify(state, null, 2));
-      setStatus(item, `Saved (${mb(size || 0)})`, "ok");
+      setStatus(item, `Saved (${mb((await file.getFile()).size)})`, "ok");
       written++;
     } catch (e) {
       if (createdNew) await removeFile(root, path); // don't leave an empty file behind

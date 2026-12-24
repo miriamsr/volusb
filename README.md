@@ -27,7 +27,7 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 ```jsonc
 // From a GitHub release ("latest" or a tag such as "v12.0"):
 { "id": "ds-apk", "name": "Driver Station app", "folder": "Apps",
-  "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk" }
+  "github": "FIRST-Tech-Challenge/FtcRobotController", "release": "latest", "asset": "FtcDriverStation-release.apk", "mb": 38 }
 
 // A release's "Source code (zip)" - saved with GitHub's versioned name, e.g. FtcRobotController-12.0.zip:
 { "id": "rc-source", "name": "FtcRobotController source", "folder": "Apps",
@@ -49,6 +49,7 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 
 - `id` must be unique and should never change. The page uses it to recognize a file on the drive from an earlier run, and in usage counts (`checked/<id>`).
 - `folder` is the folder on the USB drive. It can be nested, for example `Manuals/Game`.
+- `mb` is the file's approximate size in MB. The page shows it next to the file and adds it to the total next to the button.
 - ftc-resources files are saved as `name` plus the file type, for example `Inspection Checklist.pdf`. ftc-resources doesn't let web pages read its own (versioned) file names. When a document is updated, the next run notices the change and overwrites the file. Add `"filename": "..."` to an entry to choose a different name.
 - GitHub release files keep their release name, for example `FtcDriverStation-release.apk`.
 - **When you add a new GitHub repo**, also add it to `ALLOWED_REPOS` in `worker/wrangler.toml` and redeploy the Worker.
