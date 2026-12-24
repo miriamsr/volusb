@@ -2,6 +2,7 @@
 // Chrome/Edge: writes files straight into a folder (the USB drive) the user picks.
 // Other browsers: builds one .zip to unzip onto the drive.
 
+import { download, fileName, forgetReleases } from "./sources.js";
 import { Zip } from "./zip.js";
 
 const STATE_FILE = ".ftc-usb.json"; // remembers what was written, so re-runs skip unchanged files
@@ -122,7 +123,7 @@ async function run(fn) {
   busy = true;
   $("#go").disabled = true;
   for (const item of manifest.items) showSize(item);
-  for (const key in releasePages) delete releasePages[key]; // look up releases fresh each run
+  forgetReleases(); // look up releases fresh each run
   try {
     await fn(items);
   } catch (e) {
@@ -169,116 +170,7 @@ function countBuild(mode, items) {
   for (const item of items) count({ p: `checked/${item.id}`, t: item.name, e: true });
 }
 
-// ---------- downloading ----------
-
-const FTC_RESOURCES = "https://ftc-resources.firstinspires.org/ftc/";
-
-// Release lists from the GitHub API, cached for this run. The API allows cross-site
-// requests, so the page asks it directly (60 requests an hour per visitor's IP).
-const releasePages = {};
-
-async function releases(repo, page) {
-  const key = `${repo}#${page}`;
-  if (!(key in releasePages)) {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`);
-    if (res.status === 403 || res.status === 429)
-      throw new Error("GitHub's lookup limit reached - try again in an hour");
-    if (!res.ok) throw new Error(`couldn't list ${repo} releases (HTTP ${res.status})`);
-    releasePages[key] = await res.json();
-  }
-  return releasePages[key];
-}
-
-// For repos that hold several products (e.g. REV-Software-Binaries): the newest
-// non-prerelease release whose tag matches tagMatch, and its asset matching assetMatch.
-async function newestMatching(item) {
-  const tagRe = new RegExp(item.tagMatch);
-  const assetRe = new RegExp(item.assetMatch);
-  let best = null;
-  for (let page = 1; page <= 5; page++) {
-    const list = await releases(item.github, page);
-    for (const r of list) {
-      if (r.draft || r.prerelease || !tagRe.test(r.tag_name)) continue;
-      const asset = r.assets.find((a) => assetRe.test(a.name));
-      if (asset && (!best || r.published_at > best.published_at)) best = { ...r, asset: asset.name };
-    }
-    if (best || list.length < 100) break; // found one, or no more pages
-  }
-  if (!best) throw new Error(`no release matching ${item.tagMatch}`);
-  return { tag: best.tag_name, asset: best.asset };
-}
-
-// GitHub release files go through the Worker (GitHub's file host blocks cross-site reads).
-// ftc-resources and plain links that allow cross-site reads are downloaded directly.
-async function sourceUrl(item) {
-  if (item.github) {
-    const base = manifest.workerUrl.replace(/\/+$/, "");
-    let release = item.release || "latest";
-    let asset = item.asset;
-    if (item.tagMatch) ({ tag: release, asset } = await newestMatching(item));
-    item.resolvedAsset = asset;
-    if (item.sourceZip) return `${base}/src/${item.github}/${encodeURIComponent(release)}`; // "Source code (zip)"
-    return `${base}/gh/${item.github}/${encodeURIComponent(release)}/${encodeURIComponent(asset)}`;
-  }
-  if (item.url) return item.url;
-  return FTC_RESOURCES + item.ftc;
-}
-
-async function download(item) {
-  // For ftc-resources, asking for the whole file as a range makes the server send it
-  // uncompressed, so Content-Length (the file size) is available for progress and update checks.
-  // A browser that doesn't treat Range as a "simple" header sends a CORS preflight, which
-  // ftc-resources rejects - so if the ranged request fails, retry without it.
-  const url = await sourceUrl(item);
-  let res;
-  try {
-    res = await fetch(url, item.ftc ? { headers: { Range: "bytes=0-" } } : {});
-  } catch {
-    try {
-      if (!item.ftc) throw 0;
-      res = await fetch(url);
-    } catch {
-      throw new Error(
-        item.github ? "couldn't reach the download proxy" : `couldn't reach ${new URL(url).hostname}`
-      );
-    }
-  }
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).trim()}`);
-  return res;
-}
-
-function cleanName(name) {
-  // Characters Windows / FAT32 / exFAT don't allow in file names.
-  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/[. ]+$/, "").trim();
-}
-
-function fileName(res, item) {
-  if (item.filename) return cleanName(item.filename);
-  const cd = res.headers.get("Content-Disposition") || "";
-  let m = cd.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (m) {
-    try {
-      return cleanName(decodeURIComponent(m[1]));
-    } catch {}
-  }
-  m = cd.match(/filename\s*=\s*"([^"]+)"/i) || cd.match(/filename\s*=\s*([^;]+)/i);
-  if (m) return cleanName(m[1].trim());
-  if (item.resolvedAsset) return cleanName(item.resolvedAsset);
-  if (item.url) return cleanName(decodeURIComponent(new URL(item.url).pathname.split("/").pop()));
-  // ftc-resources doesn't let pages read its file names, so use the manifest name.
-  return cleanName(item.name + extensionFor(res.headers.get("Content-Type") || ""));
-}
-
-function extensionFor(type) {
-  const map = {
-    "application/pdf": ".pdf",
-    "application/zip": ".zip",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
-  };
-  return map[type.split(";")[0].trim().toLowerCase()] || "";
-}
+// ---------- progress ----------
 
 function mb(bytes) {
   return (bytes / 1048576).toFixed(1) + " MB";
@@ -363,7 +255,7 @@ async function buildOnDrive(items) {
     setStatus(item, "Starting…", "working");
     let path, createdNew = false;
     try {
-      const res = await download(item);
+      const res = await download(item, manifest.workerUrl);
       const name = fileName(res, item);
       path = `${item.folder}/${name}`;
       const size = Number(res.headers.get("Content-Length")) || null;
@@ -423,7 +315,7 @@ async function buildZip(items) {
   for (const item of items) {
     setStatus(item, "Starting…", "working");
     try {
-      const res = await download(item);
+      const res = await download(item, manifest.workerUrl);
       const path = `${item.folder}/${fileName(res, item)}`;
       const size = Number(res.headers.get("Content-Length")) || null;
       const saved = await zip.add(path, withProgress(res.body, size, item));
