@@ -1,0 +1,46 @@
+# Checks every week that the page can still download everything in docs/manifest.json.
+# Opens an issue if something needs fixing, and closes it once everything works again.
+name: Check files
+
+on:
+  schedule:
+    - cron: "23 13 * * 4" # Thursdays, so there's time to fix a file before a weekend event
+  workflow_dispatch: # a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check every file
+        id: check
+        continue-on-error: true # the next step reports it
+        run: node tools/check-files.mjs report.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Open, update or close the issue
+        run: |
+          issue=$(gh issue list --state open --limit 200 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then gh issue close "$issue" --comment "Everything works again."; fi
+            exit
+          fi
+          [ -f report.md ] || echo "The check stopped before it finished, so the files may be fine." > report.md
+          printf '\n[See the full check](%s)\n' "$RUN_URL" >> report.md
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file report.md
+          else
+            gh issue create --title "$TITLE" --body-file report.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Weekly check: some files need fixing"
+          RESULT: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

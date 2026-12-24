@@ -11,6 +11,7 @@ A web page that puts the latest FTC apps and volunteer documents on a USB drive 
 docs/      the website (static; GitHub Pages serves this folder)
   manifest.json   the list of files - edit this to add or remove items
 worker/    a small Cloudflare Worker that passes GitHub release downloads through
+tools/     a script that checks every file in the list; GitHub runs it every week
 ```
 
 - **ftc-resources documents** are downloaded by the page directly, because ftc-resources allows cross-site (CORS) downloads.
@@ -49,10 +50,26 @@ Each entry in [docs/manifest.json](docs/manifest.json) is one file:
 
 - `id` must be unique and should never change. The page uses it to recognize a file on the drive from an earlier run, and in usage counts (`checked/<id>`).
 - `folder` is the folder on the USB drive. It can be nested, for example `Manuals/Game`.
-- `mb` is the file's approximate size in MB. The page shows it next to the file and adds it to the total next to the button.
+- `mb` is the file's approximate size in MB. The page shows it next to the file and adds it to the total next to the button. To find it, run the check below.
 - ftc-resources files are saved as `name` plus the file type, for example `Inspection Checklist.pdf`. ftc-resources doesn't let web pages read its own (versioned) file names. When a document is updated, the next run notices the change and overwrites the file. Add `"filename": "..."` to an entry to choose a different name.
 - GitHub release files keep their release name, for example `FtcDriverStation-release.apk`.
 - **When you add a new GitHub repo**, also add it to `ALLOWED_REPOS` in `worker/wrangler.toml` and redeploy the Worker.
+
+## Checking the file list
+
+```sh
+node tools/check-files.mjs
+```
+
+This tries every file in the list the way the page does, and prints each one's name and size. There's nothing to install. Run it after you edit the list.
+
+GitHub also runs it every Thursday ([check-files.yml](.github/workflows/check-files.yml)). If something needs fixing, it opens an issue, adds a comment each week until it's fixed, and then closes the issue. It reports:
+
+- a file that can't be downloaded
+- a newer release that the page is skipping, usually because REV renamed its release tags (update `tagMatch`)
+- a size that's more than 5 MB off from `mb`
+
+**At the start of each season**, make sure it's still on. GitHub turns scheduled workflows off after 60 days without a commit. On GitHub, go to **Actions → Check files**, press **Enable workflow** if it's there, and then **Run workflow**.
 
 ## Deploying
 
