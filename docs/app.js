@@ -2,7 +2,8 @@
 // Chrome/Edge: writes files straight into a folder (the USB drive) the user picks.
 // Other browsers: builds one .zip to unzip onto the drive.
 
-const ZIP_LIB = "https://cdn.jsdelivr.net/npm/client-zip@2/index.js";
+import { Zip } from "./zip.js";
+
 const STATE_FILE = ".ftc-usb.json"; // remembers what was written, so re-runs skip unchanged files
 const README_FILE = "README - Contents.txt";
 
@@ -396,30 +397,27 @@ function readme(entries) {
 async function buildZip(items) {
   countBuild("zip", items);
   $("#summary").textContent = "Building zip…";
-  const { downloadZip } = await import(ZIP_LIB);
+  const zip = new Zip();
   const entries = {};
   let failed = 0;
 
-  async function* files() {
-    for (const item of items) {
-      setStatus(item, "Starting…", "working");
-      try {
-        const res = await download(item);
-        const name = fileName(res, item);
-        const size = Number(res.headers.get("Content-Length")) || null;
-        const path = `${item.folder}/${name}`;
-        yield { name: path, input: new Response(withProgress(res.body, size, item)) };
-        entries[item.id] = { name: item.name, path, updated: new Date().toISOString() };
-        setStatus(item, `Added (${mb(size || 0)})`, "ok");
-      } catch (e) {
-        setStatus(item, "Failed: " + e.message, "err");
-        failed++;
-      }
+  for (const item of items) {
+    setStatus(item, "Starting…", "working");
+    try {
+      const res = await download(item);
+      const path = `${item.folder}/${fileName(res, item)}`;
+      const size = Number(res.headers.get("Content-Length")) || null;
+      const saved = await zip.add(path, withProgress(res.body, size, item));
+      entries[item.id] = { name: item.name, path, updated: new Date().toISOString() };
+      setStatus(item, `Added (${mb(saved)})`, "ok");
+    } catch (e) {
+      setStatus(item, "Failed: " + e.message, "err");
+      failed++;
     }
-    yield { name: README_FILE, input: readme(entries) };
   }
+  await zip.add(README_FILE, new Blob([readme(entries)]).stream());
 
-  const blob = await downloadZip(files()).blob();
+  const blob = zip.finish();
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "FTC-Volunteer-USB.zip";
